@@ -1,4 +1,4 @@
-
+/**
 93.  [Angular Router] How would you design BookGallery routes?
 94.  [Route Parameters] How would you implement /books/:id?
 95.  [Query Parameters] How would you implement /books?category=java?
@@ -15,15 +15,36 @@
 106. [Router Events] How would you track navigation/loading?
 107. [Preloading] When would you preload the Books feature?
 
-
+*/
 
 
 ==================================================================================================
-"Angular Router lets users move between screens without reloading the whole page. It looks at the URL and shows the matching component.
+93.  [Angular Router] How would you design BookGallery routes?
+
+"**Angular Router** is Angular's built-in library for moving between screens in a **single page application**.
+
+A traditional website loads a new page from the server for every click. An Angular app loads its main page once. 
+After that, the router watches the URL and swaps only the part of the screen that needs to change.
+
+In BookGallery, when a user goes from `/home` to `/books`, the header and menu stay where they are. 
+Only the content area changes, from the home page to the list of books.
+
+It does this using a list of **routes**, where each URL is linked to a component:
+
+
+{ path: 'books', component: BooksComponent }
+
+
+The matching component appears inside `<router-outlet>`.
+
+The URL still behaves as users expect. They can bookmark a page, share it and use the Back button.
+
+Besides navigation, the router also handles **URL parameters**, **lazy loading** and **route guards**."
+
 
 In BookGallery, I divided the routes into **login, the public store and admin**:
 
-ts
+
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
 
@@ -31,7 +52,7 @@ export const routes: Routes = [
 The store and admin look different, so each has its own **parent layout**, with pages as **child routes**. 
 In the store, I also **lazy load** the books page, so its code is downloaded only when someone visits `/books`:
 
-ts
+
   {
     path: '',
     component: StoreContainerComponent,
@@ -50,7 +71,7 @@ ts
 
 Admin follows the same pattern. Here I add `canActivateChild` to protect every child page, and redirect `/admin` to the dashboard:
 
-ts
+
   {
     path: 'admin',
     component: AdminContainerComponent,
@@ -67,20 +88,20 @@ ts
 
 At the end, a wildcard route handles unknown URLs:
 
-ts
+
   { path: '**', redirectTo: '' }
-];
+
 
 
 When an admin chooses to edit a book, I navigate from :
 
-ts
+
 this.router.navigate(['/admin/books', bookId, 'edit-book']);
 
 
 The edit component then reads the ID from the URL:
 
-ts
+
 const bookId = this.route.snapshot.paramMap.get('bookId');
 
 
@@ -92,19 +113,19 @@ Finally, the guard only works in the browser, so my Spring Boot backend also che
 
 First, I define the route:
 
-ts
+
 { path: 'books/:id', component: BookDetailComponent }
 
 
 When a user selects a book, I navigate to it:
 
-ts
+
 this.router.navigate(['/books', book.id]);
 
 
 The detail component then reads the ID from the URL and fetches that book:
 
-ts
+
 ngOnInit() {
   this.route.paramMap
     .pipe(
