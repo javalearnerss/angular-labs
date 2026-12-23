@@ -142,7 +142,6 @@ the app-level injector. The service is then available everywhere in the app.
 
 **1. One shared instance**
 
-
   export class BookList {
     constructor(private bookService: BookService) {}
 
@@ -240,8 +239,8 @@ any caching would be repeated for every card, possibly causing extra API calls."
 64. [Hierarchical Injector] Which BookService instance will Angular select?
 
 **What is a hierarchical injector?**
-"An **injector** is the part of Angular that creates services and hands them out. 
-Angular doesn't have just one. It has **several, arranged in levels**, and that arrangement is the **hierarchical injector**.
+A hierarchical injector means Angular has injectors at several levels, not just one. 
+When a class asks for a service, Angular starts at the closest level and moves upwards until it finds a provider.
 
 Think of asking for a book. You check **your own desk** first, then **your team's shelf**, 
 then the **office library**. You take the first copy you find.
