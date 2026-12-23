@@ -401,14 +401,10 @@ For a `BookService` that only calls APIs, I'd keep it at **root**."
 ===============================================================================================
 66. [inject()] How would you inject BookService using inject()?
 
-**66. [inject()] How would you inject `BookService` using `inject()`?**
-
 **What is `inject()`?**
-
 "`inject()` is an Angular **function that asks the injector for a dependency**. It does the same job as constructor injection, without listing it in the constructor.
 
 **In BookGallery**
-
 
 import { Component, OnInit, inject } from '@angular/core';
 import { BookService } from './book.service';
@@ -457,9 +453,9 @@ export class BookList {
   }
 }
 
-
 So I inject once into a field and use that field in my methods.
-I prefer `inject()` for its shorter syntax, especially with several dependencies or inherited classes. Constructor injection is still valid."
+I prefer `inject()` for its shorter syntax, especially with several dependencies or inherited classes. 
+Constructor injection is still valid."
 
 ===============================================================================================
 
@@ -467,7 +463,8 @@ I prefer `inject()` for its shorter syntax, especially with several dependencies
 
 **What is an `InjectionToken`?**
 "It's a **unique key** for injecting something that isn't a class, such as a string, number or configuration object.
-Angular can use a class like `BookService` as its own key. An interface can't be used, because it disappears when TypeScript is compiled.
+Angular can use a class like `BookService` as its own key. An interface can't be used, 
+because it disappears when TypeScript is compiled.
 
 **In BookGallery**
 I'd use it for app settings, such as the **API URL** and the number of books per page.
@@ -716,7 +713,8 @@ The same pattern is useful when an object is created outside Angular, for exampl
 
 > **I use `useValue` when a dependency has already been created outside Angular and 
 I want Angular's DI system to make that exact instance available to services or components. 
-A common example is a third-party SDK such as a payment or analytics client, where the SDK controls object creation rather than Angular.**
+A common example is a third-party SDK such as a payment or analytics client, 
+where the SDK controls object creation rather than Angular.**
 
 
 ==================================================================================================================================
@@ -772,7 +770,6 @@ export class AppConfigService {
 
 Now the payment client factory can select the implementation:
 
-
 export function paymentClientFactory(
   config: PaymentConfig,
   stripeClient: StripeClient,
@@ -793,9 +790,7 @@ export function paymentClientFactory(
   }
 }
 
-
 Register it with Angular:
-
 
 {
   provide: PAYMENT_CLIENT,
