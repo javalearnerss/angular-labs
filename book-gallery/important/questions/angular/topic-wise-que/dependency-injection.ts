@@ -19,7 +19,6 @@
 */
 ============================================================================================================
 
-
 61. [Dependency Injection] How does Angular inject BookService into BookList?
 
 "Dependency Injection (DI) is a design pattern where a class doesn't create the objects it depends on. 
@@ -28,7 +27,6 @@ Something outside creates them and passes them in.
 In Angular, a component or service asks for a dependency, and Angular's injector creates it and supplies it.
 
 **The service**
-
 
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
@@ -40,56 +38,54 @@ export interface Book {
   author: string;
 }
 
-@Injectable({ providedIn: 'root' })
-export class BookService {
-  constructor(private http: HttpClient) {}
+  @Injectable({ providedIn: 'root' })
+  export class BookService {
+    constructor(private http: HttpClient) {}
 
-  getBooks(): Observable<Book[]> {
-    return this.http.get<Book[]>('/api/books');
+    getBooks(): Observable<Book[]> {
+      return this.http.get<Book[]>('/api/books');
+    }
   }
-}
-
 
 **Without DI**
 
+  @Component({
+    selector: 'app-book-list',
+    templateUrl: './book-list.component.html'
+  })
+  export class BookList implements OnInit {
+    books: Book[] = [];
+    private bookService: BookService;
 
-@Component({
-  selector: 'app-book-list',
-  templateUrl: './book-list.component.html'
-})
-export class BookList implements OnInit {
-  books: Book[] = [];
-  private bookService: BookService;
+    constructor(http: HttpClient) {
+      this.bookService = new BookService(http);   // I create it
+    }
 
-  constructor(http: HttpClient) {
-    this.bookService = new BookService(http);   // I create it
+    ngOnInit() {
+      this.bookService.getBooks()
+        .subscribe(books => this.books = books);
+    }
   }
-
-  ngOnInit() {
-    this.bookService.getBooks()
-      .subscribe(books => this.books = books);
-  }
-}
 
 
 `BookList` has to know how to build the service, and replacing it is difficult.
 
 **With DI**
 
-@Component({
-  selector: 'app-book-list',
-  templateUrl: './book-list.component.html'
-})
-export class BookList implements OnInit {
-  books: Book[] = [];
+  @Component({
+    selector: 'app-book-list',
+    templateUrl: './book-list.component.html'
+  })
+  export class BookList implements OnInit {
+    books: Book[] = [];
 
-  constructor(private bookService: BookService) {}   // Angular supplies it
+    constructor(private bookService: BookService) {}   // Angular supplies it
 
-  ngOnInit() {
-    this.bookService.getBooks()
-      .subscribe(books => this.books = books);
+    ngOnInit() {
+      this.bookService.getBooks()
+        .subscribe(books => this.books = books);
+    }
   }
-}
 
 When Angular creates `BookList`, it asks an **injector** for `BookService`. 
 The injector creates the service on the first request and reuses it. Any other component that asks for it gets the same instance.
@@ -123,75 +119,68 @@ Angular builds the whole chain, and I never write `new`."
 
 62. [providedIn: root] What does it mean for BookService?
 
-**62. [providedIn: 'root'] What does it mean for `BookService`?**
-
 **What is `providedIn: 'root'`?**
-
-"It's a setting on `@Injectable` that registers a service with the **root injector**, the app-level injector. The service is then available everywhere in the app.
+"It's a setting on `@Injectable` that registers a service with the **root injector**, 
+the app-level injector. The service is then available everywhere in the app.
 
 **What it means for `BookService`**
 
 
-@Injectable({ providedIn: 'root' })
-export class BookService {
-  private selectedBooks: Book[] = [];
+  @Injectable({ providedIn: 'root' })
+  export class BookService {
+    private selectedBooks: Book[] = [];
 
-  select(book: Book): void {
-    this.selectedBooks.push(book);
-  }
+    select(book: Book): void {
+      this.selectedBooks.push(book);
+    }
 
-  getSelected(): Book[] {
-    return this.selectedBooks;
+    getSelected(): Book[] {
+      return this.selectedBooks;
+    }
   }
-}
 
 
 **1. One shared instance**
 
 
-export class BookList {
-  constructor(private bookService: BookService) {}
+  export class BookList {
+    constructor(private bookService: BookService) {}
 
-  choose(book: Book): void {
-    this.bookService.select(book);
+    choose(book: Book): void {
+      this.bookService.select(book);
+    }
   }
-}
 
-export class SelectedBooks {
-  constructor(private bookService: BookService) {}
+  export class SelectedBooks {
+    constructor(private bookService: BookService) {}
 
-  get books(): Book[] {
-    return this.bookService.getSelected();
+    get books(): Book[] {
+      return this.bookService.getSelected();
+    }
   }
-}
 
 
 A book selected in `BookList` is available in `SelectedBooks`, because both use the **same object**.
 
 **2. No need to register it**
-
-I don't add it to any `providers` array. I simply ask for it in a constructor.
+  I don't add it to any `providers` array. I simply ask for it in a constructor.
 
 **3. Created only when needed**
-
-Angular creates the service the first time something asks for it, not necessarily at app startup.
+  Angular creates the service the first time something asks for it, not necessarily at app startup.
 
 **4. Removed if unused**
-
-If nothing uses the service, the build can leave it out of the bundle. This is called **tree shaking**.
+  If nothing uses the service, the build can leave it out of the bundle. This is called **tree shaking**.
 
 **One exception**
 
-
-@Component({
-  selector: 'app-book-preview',
-  templateUrl: './book-preview.component.html',
-  providers: [BookService]
-})
-export class BookPreview {
-  constructor(private bookService: BookService) {}
-}
-
+  @Component({
+    selector: 'app-book-preview',
+    templateUrl: './book-preview.component.html',
+    providers: [BookService]
+  })
+  export class BookPreview {
+    constructor(private bookService: BookService) {}
+  }
 
 Here, `BookPreview` gets its **own instance**, so it doesn't see the books selected elsewhere.
 
@@ -202,75 +191,75 @@ unless a lower level provides another. The data is held in memory, so it's lost 
 
 63. [Component Provider] What happens if BookService is provided at BookCard level?
 
-**63. [Component Provider] What happens if `BookService` is provided at `BookCard` level?**
-
 **What is a component provider?**
-
 "It's a service listed in a component's `providers` array. Angular then creates a **separate instance for each copy of that component**.
 
 **In BookGallery**
 
+  @Injectable({ providedIn: 'root' })
+  export class BookService {
+    favouriteCount = 0;
 
-@Injectable({ providedIn: 'root' })
-export class BookService {
-  favouriteCount = 0;
-
-  addFavourite(): void {
-    this.favouriteCount++;
-  }
-}
-
-
-
-@Component({
-  selector: 'app-book-card',
-  templateUrl: './book-card.component.html',
-  providers: [BookService]          // component provider
-})
-export class BookCard implements OnDestroy {
-  constructor(private bookService: BookService) {}
-
-  markFavourite(): void {
-    this.bookService.addFavourite();
+    addFavourite(): void {
+      this.favouriteCount++;
+    }
   }
 
-  ngOnDestroy() {
-    // this card's BookService goes away with the card
+  @Component({
+    selector: 'app-book-card',
+    templateUrl: './book-card.component.html',
+    providers: [BookService]          // component provider
+  })
+  export class BookCard implements OnDestroy {
+    constructor(private bookService: BookService) {}
+
+    markFavourite(): void {
+      this.bookService.addFavourite();
+    }
+
+    ngOnDestroy() {
+      // this card's BookService goes away with the card
+    }
   }
-}
 
 
 **What happens**
-
 **1. Every card gets its own service.** If the gallery shows 20 books, there are 20 `BookService` instances.
-
 **2. Data isn't shared.** If I mark a favourite on one card, only that card's count becomes 1. Other cards and the root service stay at 0.
-
 **3. The component provider wins.** `providedIn: 'root'` is still there, but `BookCard` finds the closer provider first.
-
 **4. Children share the card's instance.** A button component inside `BookCard` receives the same service as that card, unless it provides its own.
-
 **5. It's destroyed with the card.** When the card is removed, its service is removed too.
 
 **When would I use it?**
-
 Only when each card needs its **own temporary state**, such as whether its details are expanded.
 
 For `BookService`, I wouldn't do it. It usually holds API calls and shared data, so one root instance is better. With separate instances, 
 any caching would be repeated for every card, possibly causing extra API calls."
 =========================================================================================================
+
 64. [Hierarchical Injector] Which BookService instance will Angular select?
 
-**64. [Hierarchical Injector] Which `BookService` instance will Angular select?**
-
 **What is a hierarchical injector?**
+"An **injector** is the part of Angular that creates services and hands them out. 
+Angular doesn't have just one. It has **several, arranged in levels**, and that arrangement is the **hierarchical injector**.
 
-"Angular has **injectors at different levels**, arranged like a family tree. When a class asks for a service, Angular starts closest to it and moves upwards. **The first provider found wins.**
+Think of asking for a book. You check **your own desk** first, then **your team's shelf**, 
+then the **office library**. You take the first copy you find.
+
+Angular searches the same way:
+
+Component itself
+      ↑
+Parent components
+      ↑
+Route providers
+      ↑
+Root (whole app)
+
+A service exists at a level only if it's **provided** there.
 
 **In BookGallery**
-
 Suppose the screen has this structure:
-
 
 Root                      → BookService #1
 ├── Header
@@ -282,73 +271,68 @@ Root                      → BookService #1
 The service is registered at the root:
 
 
-@Injectable({ providedIn: 'root' })
-export class BookService {}
+  @Injectable({ providedIn: 'root' })
+  export class BookService {}
 
+  `Header` has no closer provider, so it gets the **root** instance:
 
-`Header` has no closer provider, so it gets the **root** instance:
-
-
-@Component({
-  selector: 'app-header',
-  templateUrl: './header.component.html'
-})
-export class Header {
-  constructor(private bookService: BookService) {}   // #1
-}
+    @Component({
+      selector: 'app-header',
+      templateUrl: './header.component.html'
+    })
+    export class Header {
+      constructor(private bookService: BookService) {}   // #1
+    }
 
 
 `BookGallery` provides its own:
 
 
-@Component({
-  selector: 'app-book-gallery',
-  templateUrl: './book-gallery.component.html',
-  providers: [BookService]
-})
-export class BookGallery {
-  constructor(private bookService: BookService) {}   // #2
-}
+    @Component({
+      selector: 'app-book-gallery',
+      templateUrl: './book-gallery.component.html',
+      providers: [BookService]
+    })
+    export class BookGallery {
+      constructor(private bookService: BookService) {}   // #2
+    }
 
 
 `BookCard` has none, so it looks at its parent:
 
-
-@Component({
-  selector: 'app-book-card',
-  templateUrl: './book-card.component.html'
-})
-export class BookCard {
-  constructor(private bookService: BookService) {}   // #2 from BookGallery
-}
+  @Component({
+    selector: 'app-book-card',
+    templateUrl: './book-card.component.html'
+  })
+  export class BookCard {
+    constructor(private bookService: BookService) {}   // #2 from BookGallery
+  }
 
 
 `BookPreview` has its own provider, so it stops there:
 
 
-@Component({
-  selector: 'app-book-preview',
-  templateUrl: './book-preview.component.html',
-  providers: [BookService]
-})
-export class BookPreview {
-  constructor(private bookService: BookService) {}   // #3
-}
+  @Component({
+    selector: 'app-book-preview',
+    templateUrl: './book-preview.component.html',
+    providers: [BookService]
+  })
+  export class BookPreview {
+    constructor(private bookService: BookService) {}   // #3
+  }
 
 
 **Search order**
 
 The component itself → parent components → route providers (if any) → root.
-
 If no provider is found, Angular throws a **`NullInjectorError`**.
-
 So the answer is: Angular selects the instance from the **nearest provider**."
 
 ===============================================================================================
+
 65. [Route-level Provider] When would you provide BookService at route level?
 
 **What is a route-level provider?**
-
 "It's a service listed in a route's `providers` array. That route and its child routes **share one instance**, 
 separate from the rest of the app.
 
@@ -358,54 +342,54 @@ I'd use it when one feature needs its **own shared state**. In BookGallery,
 the admin pages could share a selected book without affecting the public store.
 
 
-@Injectable()
-export class BookService {
-  selectedBook?: Book;
-}
-
-
-
-export const routes: Routes = [
-  {
-    path: 'admin',
-    component: AdminContainerComponent,
-    providers: [BookService],            // route-level provider
-    children: [
-      { path: 'books', component: BooksPageComponent },
-      { path: 'books/:bookId/edit-book', component: EditBookComponent }
-    ]
+  @Injectable()
+  export class BookService {
+    selectedBook?: Book;
   }
-];
 
 
 
-@Component({
-  selector: 'app-books-page',
-  templateUrl: './books-page.component.html'
-})
-export class BooksPageComponent {
-  constructor(private bookService: BookService) {}
+  export const routes: Routes = [
+    {
+      path: 'admin',
+      component: AdminContainerComponent,
+      providers: [BookService],            // route-level provider
+      children: [
+        { path: 'books', component: BooksPageComponent },
+        { path: 'books/:bookId/edit-book', component: EditBookComponent }
+      ]
+    }
+  ];
 
-  select(book: Book): void {
-    this.bookService.selectedBook = book;
+
+
+  @Component({
+    selector: 'app-books-page',
+    templateUrl: './books-page.component.html'
+  })
+  export class BooksPageComponent {
+    constructor(private bookService: BookService) {}
+
+    select(book: Book): void {
+      this.bookService.selectedBook = book;
+    }
   }
-}
 
 
 
-@Component({
-  selector: 'app-edit-book',
-  templateUrl: './edit-book.component.html'
-})
-export class EditBookComponent implements OnInit {
-  book?: Book;
+  @Component({
+    selector: 'app-edit-book',
+    templateUrl: './edit-book.component.html'
+  })
+  export class EditBookComponent implements OnInit {
+    book?: Book;
 
-  constructor(private bookService: BookService) {}
+    constructor(private bookService: BookService) {}
 
-  ngOnInit() {
-    this.book = this.bookService.selectedBook;   // same instance
+    ngOnInit() {
+      this.book = this.bookService.selectedBook;   // same instance
+    }
   }
-}
 
 
 The book selected on the list page is available on the edit page. In a real app, 
