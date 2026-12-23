@@ -286,7 +286,6 @@ The service is registered at the root:
 
 `BookGallery` provides its own:
 
-
     @Component({
       selector: 'app-book-gallery',
       templateUrl: './book-gallery.component.html',
@@ -310,7 +309,6 @@ The service is registered at the root:
 
 `BookPreview` has its own provider, so it stops there:
 
-
   @Component({
     selector: 'app-book-preview',
     templateUrl: './book-preview.component.html',
@@ -322,7 +320,6 @@ The service is registered at the root:
 
 
 **Search order**
-
 The component itself → parent components → route providers (if any) → root.
 If no provider is found, Angular throws a **`NullInjectorError`**.
 So the answer is: Angular selects the instance from the **nearest provider**."
@@ -340,13 +337,10 @@ separate from the rest of the app.
 I'd use it when one feature needs its **own shared state**. In BookGallery, 
 the admin pages could share a selected book without affecting the public store.
 
-
   @Injectable()
   export class BookService {
     selectedBook?: Book;
   }
-
-
 
   export const routes: Routes = [
     {
@@ -360,8 +354,6 @@ the admin pages could share a selected book without affecting the public store.
     }
   ];
 
-
-
   @Component({
     selector: 'app-books-page',
     templateUrl: './books-page.component.html'
@@ -373,8 +365,6 @@ the admin pages could share a selected book without affecting the public store.
       this.bookService.selectedBook = book;
     }
   }
-
-
 
   @Component({
     selector: 'app-edit-book',
@@ -437,21 +427,17 @@ export class BookList implements OnInit {
   }
 }
 
-
 **Compared with constructor injection**
-
 
 export class BookList {
   constructor(private bookService: BookService) {}
 }
-
 
 Both follow the same injector rules, so they find the same instance.
 
 **Where `inject()` helps**
 
 A functional guard has no constructor, so I use `inject()`:
-
 
 export const bookExistsGuard: CanActivateFn = route => {
   const bookService = inject(BookService);
@@ -460,11 +446,8 @@ export const bookExistsGuard: CanActivateFn = route => {
   return bookService.exists(id);   // returns Observable<boolean>
 };
 
-
 **Where I can call it**
-
 It works only in an **injection context**, such as a field initializer, a constructor or a functional guard.
-
 
 export class BookList {
   private bookService = inject(BookService);   // correct
@@ -476,25 +459,18 @@ export class BookList {
 
 
 So I inject once into a field and use that field in my methods.
-
 I prefer `inject()` for its shorter syntax, especially with several dependencies or inherited classes. Constructor injection is still valid."
 
 ===============================================================================================
 
 67. [InjectionToken] Where could an InjectionToken be useful in BookGallery?
 
-**67. [InjectionToken] Where could an `InjectionToken` be useful in BookGallery?**
-
 **What is an `InjectionToken`?**
-
 "It's a **unique key** for injecting something that isn't a class, such as a string, number or configuration object.
-
 Angular can use a class like `BookService` as its own key. An interface can't be used, because it disappears when TypeScript is compiled.
 
 **In BookGallery**
-
 I'd use it for app settings, such as the **API URL** and the number of books per page.
-
 
 // app-config.ts
 export interface AppConfig {
@@ -507,7 +483,6 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('app.config');
 
 I provide the value once:
 
-
 // app.config.ts
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -519,9 +494,7 @@ export const appConfig: ApplicationConfig = {
   ]
 };
 
-
 Then `BookService` injects it:
-
 
 @Injectable({ providedIn: 'root' })
 export class BookService {
@@ -535,11 +508,8 @@ export class BookService {
   }
 }
 
-
 **Why it helps**
-
 The service has no hardcoded settings. I can supply different values in another environment or in a test:
-
 
 TestBed.configureTestingModule({
   providers: [
@@ -549,9 +519,7 @@ TestBed.configureTestingModule({
   ]
 });
 
-
 I wouldn't create a token for `BookService` itself, because the class already works as its key."
-
 =====================================================================================================
 
 68. [useClass] When would you use useClass?
